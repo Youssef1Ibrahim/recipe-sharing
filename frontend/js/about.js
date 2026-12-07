@@ -2,6 +2,19 @@
 const form = document.querySelector('#contact-form');
 const msg = document.querySelector('#message');
 
+// Numbers that come from the database (GET /stats)
+async function loadStats() {
+  const box = document.querySelector('#stats');
+  try {
+    const s = await api('/stats');
+    box.textContent = s.recipes + ' recipes in ' + s.categories + ' categories · ' +
+      s.reviews + ' reviews · average rating ' + s.average_rating;
+  } catch (err) {
+    box.textContent = '';
+  }
+}
+loadStats();
+
 form.addEventListener('submit', async e => {
   e.preventDefault();
   clearErrors(form);
