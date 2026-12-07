@@ -106,11 +106,21 @@ async function categoryExists(id) {
   return r.length > 0;
 }
 
+// true when one of the ingredient ids does not exist (it would break the foreign key)
+async function missingIngredient(list) {
+  const ids = [...new Set(list.map(i => Number(i.ingredient_id)))];
+  const [rows] = await db.query('SELECT id FROM ingredients WHERE id IN (?)', [ids]);
+  return rows.length !== ids.length;
+}
+
 app.post('/recipes', wrap(async (req, res) => {
   const b = req.body || {};
   const err = checkRecipe(b);
   if (err) return bad(res, err);
   if (!(await categoryExists(b.category_id))) return bad(res, 'Category does not exist');
+  if (b.ingredients && b.ingredients.length && (await missingIngredient(b.ingredients))) {
+    return bad(res, 'One of the ingredients does not exist');
+  }
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -133,6 +143,9 @@ app.put('/recipes/:id', wrap(async (req, res) => {
   const err = checkRecipe(b);
   if (err) return bad(res, err);
   if (!(await categoryExists(b.category_id))) return bad(res, 'Category does not exist');
+  if (b.ingredients && b.ingredients.length && (await missingIngredient(b.ingredients))) {
+    return bad(res, 'One of the ingredients does not exist');
+  }
   const [exists] = await db.query('SELECT id FROM recipes WHERE id = ?', [req.params.id]);
   if (!exists.length) return notFound(res, 'Recipe');
   const conn = await db.getConnection();
